@@ -89,7 +89,9 @@ static void barkSettingsCompletion(UNNotificationSettings *settings) {
   barkSettingsJSON = data ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : @"{}";
 }
 
-static NSString *barkGetSettingsJSON(void) {
+// Returns a malloc'd UTF-8 string (caller frees) — never an NSString*, which
+// cgo would misread as raw object memory.
+static const char *barkGetSettingsJSON(void) {
   barkSettingsJSON = nil;
   barkOnMain(^{
     [[UNUserNotificationCenter currentNotificationCenter] getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings *settings) {
@@ -100,8 +102,8 @@ static NSString *barkGetSettingsJSON(void) {
       CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, true);
     }
   });
-  if (barkSettingsJSON) return barkSettingsJSON;
-  return @"{}";
+  NSString *s = barkSettingsJSON ?: @"{}";
+  return strdup([s UTF8String]);
 }
 
 // MARK: - notification delivery
@@ -311,8 +313,9 @@ func nativeRequestAuth() bool {
 
 func nativeNotificationSettings() map[string]any {
 	cs := C.barkGetSettingsJSON()
+	defer C.free(unsafe.Pointer(cs))
 	var out map[string]any
-	_ = json.Unmarshal([]byte(C.GoString((*C.char)(unsafe.Pointer(cs)))), &out)
+	_ = json.Unmarshal([]byte(C.GoString(cs)), &out)
 	if out == nil {
 		out = map[string]any{}
 	}
