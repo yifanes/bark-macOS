@@ -96,8 +96,8 @@ body {
   -webkit-user-select: none;
 }
 input, textarea, pre, code, .selectable, .rec .rec-title, .rec .rec-sub, .rec .rec-body { user-select: text; -webkit-user-select: text; }
-.rec-seg { padding:2px; }
-.rec-seg button { padding:3px 10px; font-size:12px; }
+.rec-seg button { font-size:12px; }
+.rec-seg button.on { font-weight:600; }
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; }
 :focus-visible { outline: none; }
@@ -773,5 +773,5 @@ pre.raw { max-height:280px; overflow:auto; background:var(--card-2); border:1px 
 .rec:hover { background:var(--card-2); }
 .rec-group-head { display:flex; align-items:center; gap:6px; width:100%; padding:8px 10px 3px; font-size:12px; font-weight:650; color:var(--fg-2); text-align:left; }
 .rec-group-head:hover { color:var(--fg); }
-.rec-group-caret { display:inline-flex; width:14px; text-align:center; color:var(--muted); font-weight:400; }
+.rec-group-caret { display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; flex:none; color:var(--muted); font-weight:400; line-height:1; }
 .card.list { overflow:hidden; }

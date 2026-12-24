@@ -311,8 +311,15 @@ $('#recSearchClear').addEventListener('click', () => { $('#recSearch').value = '
 $$('#recSortSeg button').forEach(b => b.addEventListener('click', () => {
   state.sort = b.dataset.sort;
   $$('#recSortSeg button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', String(x === b)); });
+  requestAnimationFrame(moveRecSegThumb);
   renderRecords();
 }));
+function moveRecSegThumb() {
+  const seg = $('#recSortSeg'); const thumb = $('#recSegThumb'); const btn = $(`#recSortSeg button.on`);
+  if (!seg || !thumb || !btn) return;
+  thumb.style.width = btn.offsetWidth + 'px';
+  thumb.style.transform = `translateX(${btn.offsetLeft - 2}px)`;
+}
 $('#recClearBtn').addEventListener('click', async () => {
   if (!(await confirmDlg('清空历史记录', '将删除全部通知记录，此操作不可恢复。'))) return;
   await api('/app-api/records', { method: 'DELETE' }); toast('历史记录已清空'); await refreshRecords();
@@ -381,9 +388,18 @@ $('#recList').addEventListener('click', async e => {
   const btn = e.target.closest('button[data-act]'); if (!btn) return;
   await handleRecordAction(btn);
 });
+let curlFeedbackTimer = null;
+async function copyCurl(id, label) {
+  try {
+    await api('/app-api/clipboard', { method: 'POST', body: JSON.stringify({ text: $(id).textContent }) });
+    const el = $('#curlFeedback'); el.textContent = `${label}已复制`; el.hidden = false;
+    clearTimeout(curlFeedbackTimer);
+    curlFeedbackTimer = setTimeout(() => { el.hidden = true; }, 1600);
+  } catch (e) { toast(e.message, 'err'); }
+}
 $('#curlCloseBtn').addEventListener('click', () => $('#curlDlg').close());
-$('#curlCopyPushBtn').addEventListener('click', () => copyVal($('#curlPushPre').textContent, 'curl /push 已复制'));
-$('#curlCopyPathBtn').addEventListener('click', () => copyVal($('#curlPathPre').textContent, 'curl 路径版已复制'));
+$('#curlCopyPushBtn').addEventListener('click', () => copyCurl('#curlPushPre', 'curl /push '));
+$('#curlCopyPathBtn').addEventListener('click', () => copyCurl('#curlPathPre', 'curl 路径版 '));
 function connectEvents() {
   const es = new EventSource('/app-api/events');
   es.addEventListener('record', ev => {
@@ -408,6 +424,7 @@ function connectEvents() {
     if (['overview','server','device','records'].includes(tab)) switchView(tab, false); else switchView('overview', false);
   }
   moveSegThumb();
+  moveRecSegThumb();
   setInterval(refreshStream, 5000);
   connectEvents();
 })();

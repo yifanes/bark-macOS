@@ -169,6 +169,7 @@
   <div class="toolbar cols">
     <div class="toolbar-l"><span class="pill-count">共 <em id="recCount">0</em> 条</span>
       <div class="seg rec-seg" id="recSortSeg" role="tablist" aria-label="列表排序">
+        <span class="seg-thumb" id="recSegThumb" aria-hidden="true"></span>
         <button type="button" data-sort="group" role="tab" aria-selected="false">按分组</button>
         <button type="button" data-sort="time" class="on" role="tab" aria-selected="true">按时间</button>
       </div></div>
@@ -197,6 +198,7 @@
   <h4 style="margin-top:12px;font-size:12.5px;font-weight:650">POST /{deviceKey}/{title}</h4>
   <pre class="raw" id="curlPathPre"></pre>
   <div class="form-foot" style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end">
+    <span id="curlFeedback" class="cfg-result ok" hidden>已复制</span>
     <button type="button" class="btn small" id="curlCopyPushBtn">复制 /push</button>
     <button type="button" class="btn small" id="curlCopyPathBtn">复制路径版</button>
     <button type="button" class="btn primary small" id="curlCloseBtn">关闭</button>
