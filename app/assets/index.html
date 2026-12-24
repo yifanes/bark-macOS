@@ -33,6 +33,7 @@
   <symbol id="ic-eye-off" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 3.4l13.2 13.2M8.3 5.1c.5-.2 1.1-.3 1.7-.3 4.9 0 7.8 5.2 7.8 5.2a14 14 0 0 1-2.3 2.9M5.5 6.2A13.7 13.7 0 0 0 2.2 10s2.9 5.2 7.8 5.2c1.2 0 2.3-.3 3.2-.7"/><path d="M8.2 8.2a2.5 2.5 0 0 0 3.6 3.6"/></g></symbol>
   <symbol id="ic-shield" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.6l5.6 2.1v4.5c0 3.4-2.3 6-5.6 7.4-3.3-1.4-5.6-4-5.6-7.4V4.7L10 2.6Z"/><path d="M7.5 10l1.8 1.8 3.2-3.4"/></g></symbol>
   <symbol id="ic-clock" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="M10 5.8V10l2.7 1.7"/></g></symbol>
+  <symbol id="ic-terminal" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.4" y="3.8" width="15.2" height="12.4" rx="2"/><path d="M5.4 7.6l2.7 2.5-2.7 2.5M9.6 12.4h4.4"/></g></symbol>
   <symbol id="ic-download" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5v9M6.8 9.5 10 12.8l3.2-3.3M4 16.5h12"/></g></symbol>
   <symbol id="ic-upload" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5v-9M6.8 6.5 10 3.2l3.2 3.3M4 16.5h12"/></g></symbol>
   <symbol id="ic-link" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 11.5 11.5 8.5M9 6.5 10.8 4.7a3.6 3.6 0 0 1 5.1 5.1L14 11.7M11 13.5l-1.8 1.8a3.6 3.6 0 0 1-5.1-5.1L6 8.3"/></g></symbol>
@@ -167,13 +168,14 @@
 <main class="view" id="view-records" hidden>
   <div class="toolbar cols">
     <div class="toolbar-l"><span class="pill-count">共 <em id="recCount">0</em> 条</span>
-      <button type="button" class="btn small" id="recGroupBtn" aria-pressed="false">按分组</button></div>
+      <div class="seg rec-seg" id="recSortSeg" role="tablist" aria-label="列表排序">
+        <button type="button" data-sort="group" role="tab" aria-selected="false">按分组</button>
+        <button type="button" data-sort="time" class="on" role="tab" aria-selected="true">按时间</button>
+      </div></div>
     <label class="search"><svg class="ic" viewBox="0 0 20 20" width="14" height="14"><use href="#ic-search"/></svg>
       <input id="recSearch" type="text" placeholder="搜索标题、内容、分组…" autocomplete="off" spellcheck="false">
       <button type="button" class="search-clear" id="recSearchClear" tabindex="-1" aria-label="清空搜索" hidden><svg class="ic" viewBox="0 0 20 20" width="11" height="11"><use href="#ic-close"/></svg></button></label>
     <div class="toolbar-r">
-      <button type="button" class="btn small" id="recExportBtn"><svg class="ic" viewBox="0 0 20 20" width="14" height="14"><use href="#ic-download"/></svg><span>导出</span></button>
-      <button type="button" class="btn small" id="recImportBtn"><svg class="ic" viewBox="0 0 20 20" width="14" height="14"><use href="#ic-upload"/></svg><span>导入</span></button>
       <button type="button" class="btn small danger" id="recClearBtn">清空</button>
     </div>
   </div>
@@ -183,7 +185,6 @@
     <h2>还没有通知记录</h2><p>连接事件流后，收到的推送会保存在这里（最多 200 条）。</p>
     <button type="button" class="btn primary" id="recEmptyConnect">连接事件流</button>
   </div>
-  <input type="file" id="importFile" accept=".json,application/json" hidden>
 </main>
 
 <div id="toast" hidden><span id="toastIc"></span><span id="toastText"></span></div>

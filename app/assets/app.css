@@ -95,7 +95,9 @@ body {
   user-select: none;
   -webkit-user-select: none;
 }
-input, textarea, pre, code, .selectable { user-select: text; -webkit-user-select: text; }
+input, textarea, pre, code, .selectable, .rec .rec-title, .rec .rec-sub, .rec .rec-body { user-select: text; -webkit-user-select: text; }
+.rec-seg { padding:2px; }
+.rec-seg button { padding:3px 10px; font-size:12px; }
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; }
 :focus-visible { outline: none; }

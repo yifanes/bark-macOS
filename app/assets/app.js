@@ -39,7 +39,7 @@ $('#confirmCancelBtn').addEventListener('click', () => { $('#confirmDlg').close(
 // reserve space for them. Headless/browser previews keep the tight padding.
 if (new URLSearchParams(location.search).get('app') === '1') document.body.classList.add('app');
 
-const state = { view: 'overview', config: null, records: [], search: '', grouped: false, collapsedGroups: new Set(), lastPayload: '', stream: { status: '未连接', running: false }, notif: {}, launch: { enabled: false } };
+const state = { view: 'overview', config: null, records: [], search: '', sort: 'time', collapsedGroups: new Set(), lastPayload: '', stream: { status: '未连接', running: false }, notif: {}, launch: { enabled: false } };
 
 function kv(k, v) { return `<div class="kv"><span>${esc(k)}</span><b>${esc(v == null || v === '' ? '—' : v)}</b></div>`; }
 function setConn(kind, text) {
@@ -65,7 +65,7 @@ function recordRow(r, idx) {
     <div class="row-actions">
       ${r.url ? `<button type="button" class="icon-btn" data-act="open" title="打开链接">${ic('link',15)}</button>` : ''}
       <button type="button" class="icon-btn" data-act="copy" title="复制内容">${ic('copy',15)}</button>
-      <button type="button" class="icon-btn" data-act="curl" title="生成 curl 回溯请求">${ic('eye',15)}</button>
+      <button type="button" class="icon-btn" data-act="curl" title="生成 curl 回溯请求">${ic('terminal',15)}</button>
       <button type="button" class="icon-btn" data-act="del" title="删除">${ic('trash',15)}</button>
     </div>
   </article>`;
@@ -108,7 +108,7 @@ function renderRecords() {
   $('#recCount').textContent = list.length;
   $('#recEmpty').hidden = list.length > 0;
   $('#recList').hidden = list.length === 0;
-  if (!state.grouped) {
+  if (state.sort !== 'group') {
     $('#recList').innerHTML = list.map(r => recordRow(r)).join('');
     return;
   }
@@ -308,15 +308,11 @@ $('#devKeyCopy').addEventListener('click', () => copyVal($('#devKeyView').value,
 $('#devTokenCopy').addEventListener('click', () => copyVal($('#devTokenView').value, 'Stream Token 已复制'));
 $('#recSearch').addEventListener('input', e => { state.search = e.target.value; $('#recSearchClear').hidden = !state.search; renderRecords(); });
 $('#recSearchClear').addEventListener('click', () => { $('#recSearch').value = ''; state.search = ''; $('#recSearchClear').hidden = true; renderRecords(); $('#recSearch').focus(); });
-$('#recGroupBtn').addEventListener('click', () => { state.grouped = !state.grouped; $('#recGroupBtn').setAttribute('aria-pressed', String(state.grouped)); $('#recGroupBtn').classList.toggle('on', state.grouped); renderRecords(); });
-$('#recExportBtn').addEventListener('click', () => window.open('/app-api/records/export', '_blank'));
-$('#recImportBtn').addEventListener('click', () => $('#importFile').click());
-$('#importFile').addEventListener('change', async e => {
-  const file = e.target.files[0]; if (!file) return;
-  try { const text = await file.text(); const r = await api('/app-api/records/import', { method: 'POST', body: text }); toast(`已导入 ${r.imported} 条记录`); await refreshRecords(); }
-  catch (err) { toast(err.message, 'err'); }
-  e.target.value = '';
-});
+$$('#recSortSeg button').forEach(b => b.addEventListener('click', () => {
+  state.sort = b.dataset.sort;
+  $$('#recSortSeg button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', String(x === b)); });
+  renderRecords();
+}));
 $('#recClearBtn').addEventListener('click', async () => {
   if (!(await confirmDlg('清空历史记录', '将删除全部通知记录，此操作不可恢复。'))) return;
   await api('/app-api/records', { method: 'DELETE' }); toast('历史记录已清空'); await refreshRecords();
