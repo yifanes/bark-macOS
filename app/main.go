@@ -73,10 +73,10 @@ func main() {
 		Name:      "main",
 		Title:     "BarkMac",
 		URL:       "/?app=1",
-		Width:     1040,
-		Height:    820,
-		MinWidth:  760,
-		MinHeight: 560,
+		Width:     760,
+		Height:    600,
+		MinWidth:  600,
+		MinHeight: 460,
 		Mac: application.MacWindow{
 			TitleBar: application.MacTitleBarHiddenInset,
 			CollectionBehavior: application.MacWindowCollectionBehaviorMoveToActiveSpace |
