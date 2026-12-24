@@ -216,11 +216,14 @@ $('#ovTestServerBtn').addEventListener('click', async () => {
   toast(ok ? `连接正常 · ${state.pingMessage}` : `连接失败 · ${state.serverSummary}`, ok ? 'ok' : 'err');
   try { state.config = await api('/app-api/config', { method: 'PUT', body: JSON.stringify({ ...state.config, serverPingChecked: true }) }); } catch (_) {}
 });
-function switchView(name) {
+function switchView(name, persist = true) {
   state.view = name;
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.view === name));
   $$('.view').forEach(v => { v.hidden = v.id !== `view-${name}`; });
   requestAnimationFrame(moveSegThumb);
+  if (persist && state.config && state.config.selectedTab !== name) {
+    api('/app-api/config', { method: 'PUT', body: JSON.stringify({ ...state.config, selectedTab: name }) }).catch(() => {});
+  }
 }
 function moveSegThumb() {
   const btn = $(`#nav button[data-view="${state.view}"]`); const thumb = $('#segThumb');
@@ -354,8 +357,15 @@ function connectEvents() {
 }
 (async () => {
   await Promise.all([refreshConfig(), refreshRecords(), refreshStream(), refreshNotif(), refreshLaunch(), refreshServer()]);
-  const tab = (state.config?.selectedTab || 'overview');
-  if (['overview','server','device','records'].includes(tab)) switchView(tab); else switchView('overview');
+  if (!state.config?.firstLaunchDone) {
+    // First launch (including migration from the old app): always overview,
+    // then remember it so later launches restore the last tab.
+    switchView('overview', false);
+    try { state.config = await api('/app-api/config', { method: 'PUT', body: JSON.stringify({ ...state.config, selectedTab: 'overview', firstLaunchDone: true }) }); } catch (_) {}
+  } else {
+    const tab = (state.config?.selectedTab || 'overview');
+    if (['overview','server','device','records'].includes(tab)) switchView(tab, false); else switchView('overview', false);
+  }
   moveSegThumb();
   setInterval(refreshStream, 5000);
   connectEvents();

@@ -66,6 +66,9 @@ type Config struct {
 	// ServerPingChecked records the one-time first-launch ping; afterwards
 	// only manual tests refresh Ping / server info.
 	ServerPingChecked bool `json:"serverPingChecked,omitempty"`
+	// FirstLaunchDone marks that the one-time first-launch tab reset
+	// (always land on overview) has run.
+	FirstLaunchDone bool `json:"firstLaunchDone,omitempty"`
 }
 
 func defaultConfig() Config {
