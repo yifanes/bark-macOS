@@ -30,22 +30,48 @@ static void barkAuthCompletion(BOOL granted, NSError *err) {
   }
 }
 
+// Run block on the main thread (UNUserNotificationCenter delivers its
+// completion handlers on the main queue; spinning a worker thread's run
+// loop never fires them). Safe to call from any thread.
+// Run block on the main thread. Uses an async hop + semaphore so that
+// callers on a worker thread never block forever when no run loop is
+// pumping the main queue (headless mode): times out after 6s instead.
+static void barkOnMain(void (^block)(void)) {
+  if ([NSThread isMainThread]) { block(); return; }
+  dispatch_semaphore_t sem = dispatch_semaphore_create(0);
+  __block BOOL done = NO;
+  dispatch_async(dispatch_get_main_queue(), ^{
+    block();
+    done = YES;
+    dispatch_semaphore_signal(sem);
+  });
+  dispatch_semaphore_wait(sem, dispatch_time(DISPATCH_TIME_NOW, (int64_t)6 * NSEC_PER_SEC));
+  (void)done;
+}
+
 static BOOL barkRequestAuth(void) {
   barkLock = [[NSLock alloc] init];
-  @synchronized(barkLock) { barkAuthDone = NO; }
-  UNUserNotificationCenter *c = [UNUserNotificationCenter currentNotificationCenter];
-  [c requestAuthorizationWithOptions:(UNAuthorizationOptionAlert | UNAuthorizationOptionBadge | UNAuthorizationOptionSound)
-                   completionHandler:^(BOOL granted, NSError *err) { barkAuthCompletion(granted, err); }];
-  // Wait up to 30s for user decision.
-  NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:30];
-  while ([[NSDate date] timeIntervalSinceDate:deadline] < 0) {
-    @synchronized(barkLock) { if (barkAuthDone) break; }
-    [NSThread sleepForTimeInterval:0.05];
-  }
-  @synchronized(barkLock) {
-    if (!barkAuthDone) { barkAuthStatus = 0; return NO; }
-    return barkAuthResult;
-  }
+  __block BOOL result = NO;
+  barkOnMain(^{
+    @synchronized(barkLock) { barkAuthDone = NO; }
+    UNUserNotificationCenter *c = [UNUserNotificationCenter currentNotificationCenter];
+    [c requestAuthorizationWithOptions:(UNAuthorizationOptionAlert | UNAuthorizationOptionBadge | UNAuthorizationOptionSound)
+                     completionHandler:^(BOOL granted, NSError *err) {
+      barkAuthCompletion(granted, err);
+    }];
+    // Pump the main run loop (we are on the main thread here) until the
+    // user decides or 30s elapse.
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:30];
+    while ([[NSDate date] timeIntervalSinceDate:deadline] < 0) {
+      @synchronized(barkLock) { if (barkAuthDone) break; }
+      CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, true);
+    }
+    @synchronized(barkLock) {
+      result = barkAuthDone ? barkAuthResult : NO;
+      if (!barkAuthDone) barkAuthStatus = 0;
+    }
+  });
+  return result;
 }
 
 static int barkAuthStatusCode(void) { return barkAuthStatus; }
@@ -65,21 +91,16 @@ static void barkSettingsCompletion(UNNotificationSettings *settings) {
 
 static NSString *barkGetSettingsJSON(void) {
   barkSettingsJSON = nil;
-  [[UNUserNotificationCenter currentNotificationCenter] getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings *settings) { barkSettingsCompletion(settings); }];
-  // Completion is delivered on the main run loop; spin it briefly so this
-  // also works in headless mode where no UI run loop is pumping.
-  NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:5];
-  while (!barkSettingsJSON && [[NSDate date] timeIntervalSinceDate:deadline] < 0) {
-    CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, true);
-  }
+  barkOnMain(^{
+    [[UNUserNotificationCenter currentNotificationCenter] getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings *settings) {
+      barkSettingsCompletion(settings);
+    }];
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:5];
+    while (!barkSettingsJSON && [[NSDate date] timeIntervalSinceDate:deadline] < 0) {
+      CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, true);
+    }
+  });
   if (barkSettingsJSON) return barkSettingsJSON;
-  // Headless fallback: report cached auth state from requestAuthorization.
-  if (barkAuthStatus != 0) {
-    NSDictionary *d = @{@"auth": @(barkAuthStatus == 1 ? 2 : 1), @"alert": @0, @"sound": @0, @"center": @0, @"lock": @0};
-    NSError *e = nil;
-    NSData *data = [NSJSONSerialization dataWithJSONObject:d options:0 error:&e];
-    if (data) return [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
-  }
   return @"{}";
 }
 
