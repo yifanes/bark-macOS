@@ -37,6 +37,10 @@ $('#confirmCancelBtn').addEventListener('click', () => { $('#confirmDlg').close(
 $('#payloadCloseBtn').addEventListener('click', () => $('#payloadDlg').close());
 $('#payloadCopyBtn').addEventListener('click', async () => { await api('/app-api/clipboard', { method: 'POST', body: JSON.stringify({ text: $('#payloadPre').textContent }) }); toast('已复制'); });
 
+// In the Wails window (?app=1) the macOS traffic lights overlay the header;
+// reserve space for them. Headless/browser previews keep the tight padding.
+if (new URLSearchParams(location.search).get('app') === '1') document.body.classList.add('app');
+
 const state = { view: 'overview', config: null, records: [], search: '', grouped: false, lastPayload: '', stream: { status: '未连接', running: false }, notif: {}, launch: { enabled: false } };
 
 function kv(k, v) { return `<div class="kv"><span>${esc(k)}</span><b>${esc(v == null || v === '' ? '—' : v)}</b></div>`; }
