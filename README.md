@@ -17,9 +17,19 @@ delivers native notifications, plays sounds, and keeps a searchable history.
 - Payload resolution: markdown, level/volume, call playback, auto-copy,
   archive/delete commands, icon/image attachments
 - AES-128/192/256 (CBC/ECB/GCM) ciphertext decryption
-- History: search, group-by, raw payload view, export/import JSON (max 200)
+- History: search, group-by / by-time toggle, collapsible groups, curl replay per record (max 200)
 - Notification authorization, launch-at-login, auto-connect on launch
 - First-run migration from the Swift version's `me.fin.bark.macos` UserDefaults
+
+## Screenshots
+
+| Home | Device |
+|---|---|
+| ![Home](docs/screenshots/home.png) | ![Device](docs/screenshots/device.png) |
+
+| Records | System notification |
+|---|---|
+| ![Records](docs/screenshots/records.png) | ![System notification](docs/screenshots/notification.png) |
 
 ## Build
 
