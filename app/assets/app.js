@@ -212,7 +212,8 @@ async function refreshServer() {
   renderOverview();
 }
 $('#ovTestServerBtn').addEventListener('click', async () => {
-  await pingServer();
+  const ok = await pingServer();
+  toast(ok ? `连接正常 · ${state.pingMessage}` : `连接失败 · ${state.serverSummary}`, ok ? 'ok' : 'err');
   try { state.config = await api('/app-api/config', { method: 'PUT', body: JSON.stringify({ ...state.config, serverPingChecked: true }) }); } catch (_) {}
 });
 function switchView(name) {
@@ -310,18 +311,34 @@ $('#recClearBtn').addEventListener('click', async () => {
   if (!(await confirmDlg('清空历史记录', '将删除全部通知记录，此操作不可恢复。'))) return;
   await api('/app-api/records', { method: 'DELETE' }); toast('历史记录已清空'); await refreshRecords();
 });
-$('#recList').addEventListener('click', async e => {
-  const btn = e.target.closest('button[data-act]'); if (!btn) return;
-  const row = btn.closest('.rec'); const id = row?.dataset.id; const rec = state.records.find(r => r.id === id);
+function showPayload(rec) {
+  $('#payloadPre').textContent = rec.rawPayload || '(无原始载荷)';
+  $('#payloadDlg').showModal();
+}
+async function deleteRecord(id, title) {
+  if (!(await confirmDlg('删除记录', `确定删除「${title}」吗？`))) return;
+  try {
+    await api(`/app-api/records/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    toast('已删除记录');
+    await refreshRecords();
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function handleRecordAction(btn) {
+  const row = btn.closest('.rec'); const id = row?.dataset.id;
+  const rec = state.records.find(r => r.id === id);
   if (!rec) return;
   if (btn.dataset.act === 'copy') await copyVal((rec.copyText || '').trim() || [rec.title, rec.subtitle, rec.body].filter(Boolean).join('\n'));
   else if (btn.dataset.act === 'open' && rec.url) { try { await api('/app-api/open-url', { method: 'POST', body: JSON.stringify({ url: rec.url }) }); } catch (err) { toast(err.message, 'err'); } }
-  else if (btn.dataset.act === 'payload') { $('#payloadPre').textContent = rec.rawPayload || '(无原始载荷)'; $('#payloadDlg').showModal(); }
-  else if (btn.dataset.act === 'del') {
-    if (await confirmDlg('删除记录', `确定删除「${displayTitle(rec)}」吗？`)) {
-      await api(`/app-api/records/${encodeURIComponent(id)}`, { method: 'DELETE' }); toast('已删除记录'); await refreshRecords();
-    }
-  }
+  else if (btn.dataset.act === 'payload') showPayload(rec);
+  else if (btn.dataset.act === 'del') await deleteRecord(id, displayTitle(rec));
+}
+$('#recList').addEventListener('click', async e => {
+  const btn = e.target.closest('button[data-act]'); if (!btn) return;
+  await handleRecordAction(btn);
+});
+$('#ovRecent').addEventListener('click', async e => {
+  const btn = e.target.closest('button[data-act]'); if (!btn) return;
+  await handleRecordAction(btn);
 });
 function connectEvents() {
   const es = new EventSource('/app-api/events');
