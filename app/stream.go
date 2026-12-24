@@ -100,7 +100,7 @@ func (m *streamManager) loop(ctx context.Context, cfg Config) {
 		}
 		attempt++
 		delay := reconnectDelay(attempt)
-		m.setStatus(fmt.Sprintf("重连中，%d 秒后重试", int(delay)))
+		m.setStatus(fmt.Sprintf("重连中，%d 秒后重试", int(delay.Seconds())))
 		select {
 		case <-ctx.Done():
 			m.setStatus("已断开")
