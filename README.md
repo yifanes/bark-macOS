@@ -49,3 +49,9 @@ Serves the same page and `/app-api/*` over HTTP.
 ## Config
 
 `~/.config/barkmac/app.json` (0600). History: `~/.local/share/barkmac/history.json`.
+
+## Credits
+
+Thanks to **muse-glimmer-1.5** — this whole project (rewrite, UI, debugging,
+and this README) was built by that model running on a private self-hosted
+deployment. No cloud model was involved.
