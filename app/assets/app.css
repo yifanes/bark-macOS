@@ -759,7 +759,7 @@ select.input { appearance:none; }
 #toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%) translateY(8px); z-index:50; display:flex; align-items:center; gap:7px; padding:8px 14px; border-radius:10px; background:var(--fg); color:var(--bg); font-size:12.5px; font-weight:500; box-shadow:var(--shadow); opacity:0; transition:opacity .25s, transform .25s var(--ease-out); pointer-events:none; }
 #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
 #toast.err { background:var(--red); color:#fff; }
-dialog { border:0; padding:0; border-radius:14px; background:var(--card); color:var(--fg); box-shadow:var(--shadow); max-width:min(520px,92vw); }
+dialog { border:0; padding:0; margin:auto; border-radius:14px; background:var(--card); color:var(--fg); box-shadow:var(--shadow); max-width:min(520px,92vw); }
 dialog::backdrop { background:rgba(0,0,0,.35); backdrop-filter:blur(2px); }
 .dlg-body { padding:18px; }
 .dlg-body h3 { font-size:14px; font-weight:650; margin-bottom:8px; }
