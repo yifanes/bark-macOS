@@ -90,7 +90,7 @@ func (m *streamManager) loop(ctx context.Context, cfg Config) {
 			return
 		default:
 		}
-		err := client.consumeEvents(cfg, func(msg SSEMessage) {
+		err := client.consumeEvents(ctx, cfg, func(msg SSEMessage) {
 			m.handleMessage(ctx, cfg, msg)
 		})
 		_ = err

@@ -2,9 +2,11 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -208,7 +210,7 @@ func newSSEState() *sseState { return &sseState{event: "message"} }
 
 // consumeEvents streams GET /events/{deviceKey} and invokes onMessage per event.
 // The returned error is nil only on cancellation; otherwise it is retryable.
-func (c *barkClient) consumeEvents(cfg Config, onMessage func(SSEMessage)) error {
+func (c *barkClient) consumeEvents(ctx context.Context, cfg Config, onMessage func(SSEMessage)) error {
 	if strings.TrimSpace(cfg.DeviceKey) == "" {
 		return errMissingDeviceKey
 	}
@@ -220,13 +222,23 @@ func (c *barkClient) consumeEvents(cfg Config, onMessage func(SSEMessage)) error
 		return err
 	}
 	u := joinURL(base, "/events/"+url.PathEscape(cfg.DeviceKey))
-	req, _ := http.NewRequest(http.MethodGet, u.String(), nil)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	req.Header.Set("Accept", "text/event-stream")
 	req.Header.Set("Authorization", "Bearer "+cfg.StreamToken)
 	if strings.TrimSpace(cfg.LastEventID) != "" {
 		req.Header.Set("Last-Event-ID", cfg.LastEventID)
 	}
-	resp, err := c.client.Do(req)
+	// SSE is a long-lived stream: use a client with no overall timeout, only
+	// a dial/response-header timeout. The shared 15s client would kill every
+	// healthy connection after 15s and cause constant reconnects.
+	sseClient := &http.Client{
+		Transport: &http.Transport{
+			DialContext:           (&net.Dialer{Timeout: 15 * time.Second}).DialContext,
+			TLSHandshakeTimeout:   15 * time.Second,
+			ResponseHeaderTimeout: 15 * time.Second,
+		},
+	}
+	resp, err := sseClient.Do(req)
 	if err != nil {
 		return &apiError{Status: 502, Msg: "无法连接服务器：" + friendlyNetErr(err)}
 	}
