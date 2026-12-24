@@ -80,10 +80,6 @@
       </div>
     </section>
   </div>
-  <section class="card" style="margin-top:12px;padding:14px">
-    <h3 style="font-size:13px;font-weight:650;margin-bottom:8px">最近推送</h3>
-    <div id="ovRecent"></div>
-  </section>
 </main>
 
 <!-- ───────────── 服务端 ───────────── -->
@@ -192,11 +188,17 @@
 
 <div id="toast" hidden><span id="toastIc"></span><span id="toastText"></span></div>
 
-<dialog id="payloadDlg"><div class="dlg-body">
-  <h3>原始载荷</h3><pre class="raw" id="payloadPre"></pre>
+<dialog id="curlDlg"><div class="dlg-body">
+  <h3>curl 回溯请求</h3>
+  <p>用这台 Mac 当前配置的服务端地址与 device key 重建的推送请求（基于该记录的原始载荷）。</p>
+  <h4 style="margin-top:12px;font-size:12.5px;font-weight:650">POST /push（JSON）</h4>
+  <pre class="raw" id="curlPushPre"></pre>
+  <h4 style="margin-top:12px;font-size:12.5px;font-weight:650">POST /{deviceKey}/{title}</h4>
+  <pre class="raw" id="curlPathPre"></pre>
   <div class="form-foot" style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end">
-    <button type="button" class="btn small" id="payloadCopyBtn">复制</button>
-    <button type="button" class="btn primary small" id="payloadCloseBtn">关闭</button>
+    <button type="button" class="btn small" id="curlCopyPushBtn">复制 /push</button>
+    <button type="button" class="btn small" id="curlCopyPathBtn">复制路径版</button>
+    <button type="button" class="btn primary small" id="curlCloseBtn">关闭</button>
   </div>
 </div></dialog>
 

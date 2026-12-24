@@ -34,14 +34,12 @@ function confirmDlg(title, text) {
 }
 $('#confirmOkBtn').addEventListener('click', () => { $('#confirmDlg').close(); confirmResolve && confirmResolve(true); });
 $('#confirmCancelBtn').addEventListener('click', () => { $('#confirmDlg').close(); confirmResolve && confirmResolve(false); });
-$('#payloadCloseBtn').addEventListener('click', () => $('#payloadDlg').close());
-$('#payloadCopyBtn').addEventListener('click', async () => { await api('/app-api/clipboard', { method: 'POST', body: JSON.stringify({ text: $('#payloadPre').textContent }) }); toast('已复制'); });
 
 // In the Wails window (?app=1) the macOS traffic lights overlay the header;
 // reserve space for them. Headless/browser previews keep the tight padding.
 if (new URLSearchParams(location.search).get('app') === '1') document.body.classList.add('app');
 
-const state = { view: 'overview', config: null, records: [], search: '', grouped: false, lastPayload: '', stream: { status: '未连接', running: false }, notif: {}, launch: { enabled: false } };
+const state = { view: 'overview', config: null, records: [], search: '', grouped: false, collapsedGroups: new Set(), lastPayload: '', stream: { status: '未连接', running: false }, notif: {}, launch: { enabled: false } };
 
 function kv(k, v) { return `<div class="kv"><span>${esc(k)}</span><b>${esc(v == null || v === '' ? '—' : v)}</b></div>`; }
 function setConn(kind, text) {
@@ -67,7 +65,7 @@ function recordRow(r, idx) {
     <div class="row-actions">
       ${r.url ? `<button type="button" class="icon-btn" data-act="open" title="打开链接">${ic('link',15)}</button>` : ''}
       <button type="button" class="icon-btn" data-act="copy" title="复制内容">${ic('copy',15)}</button>
-      <button type="button" class="icon-btn" data-act="payload" title="查看原始载荷">${ic('eye',15)}</button>
+      <button type="button" class="icon-btn" data-act="curl" title="生成 curl 回溯请求">${ic('eye',15)}</button>
       <button type="button" class="icon-btn" data-act="del" title="删除">${ic('trash',15)}</button>
     </div>
   </article>`;
@@ -100,7 +98,6 @@ function renderOverview() {
     kv('声音', setting(n.sound)) +
     kv('通知中心', setting(n.center)) +
     kv('锁屏', setting(n.lock));
-  $('#ovRecent').innerHTML = state.records.slice(0, 5).map(r => recordRow(r)).join('') || '<p style="color:var(--muted)">暂无记录</p>';
 }
 function renderRecords() {
   const q = state.search.trim().toLowerCase();
@@ -122,7 +119,17 @@ function renderRecords() {
     groups.get(key).push(r);
   }
   $('#recList').innerHTML = [...groups.entries()].sort((a, b) => (a[0] === '未分组' ? 1 : b[0] === '未分组' ? -1 : a[1][0].receivedAt < b[1][0].receivedAt ? 1 : -1))
-    .map(([k, rs]) => `<div class="rec-group"><h4>${esc(k)} <span style="color:var(--muted);font-weight:400">(${rs.length})</span></h4>${rs.map(r => recordRow(r)).join('')}</div>`).join('');
+    .map(([k, rs]) => {
+      const collapsed = state.collapsedGroups.has(k);
+      return `<div class="rec-group" data-group="${esc(k)}">
+        <button type="button" class="rec-group-head" aria-expanded="${!collapsed}" title="${collapsed ? '展开' : '折叠'}">
+          <span class="rec-group-caret">${collapsed ? '›' : '⌄'}</span>
+          <span>${esc(k)}</span>
+          <span style="color:var(--muted);font-weight:400">(${rs.length})</span>
+        </button>
+        ${collapsed ? '' : rs.map(r => recordRow(r)).join('')}
+      </div>`;
+    }).join('');
 }
 async function refreshConfig() {
   state.config = await api('/app-api/config');
@@ -314,9 +321,41 @@ $('#recClearBtn').addEventListener('click', async () => {
   if (!(await confirmDlg('清空历史记录', '将删除全部通知记录，此操作不可恢复。'))) return;
   await api('/app-api/records', { method: 'DELETE' }); toast('历史记录已清空'); await refreshRecords();
 });
-function showPayload(rec) {
-  $('#payloadPre').textContent = rec.rawPayload || '(无原始载荷)';
-  $('#payloadDlg').showModal();
+function shellQuote(s) { return `'${String(s).replace(/'/g, `'\\''`)}'`; }
+function buildCurl(rec) {
+  const cfg = state.config || {};
+  const base = (cfg.serverURL || '').replace(/\/+$/, '');
+  const deviceKey = cfg.deviceKey || '';
+  let raw = {};
+  try { raw = JSON.parse(rec.rawPayload || '{}'); } catch (_) {}
+  // Prefer the original payload (has device_key / original fields); fall
+  // back to rebuilding from the resolved record fields.
+  const body = Object.keys(raw).length ? raw : {
+    title: rec.title, subtitle: rec.subtitle, body: rec.body,
+    group: rec.group, url: rec.url, sound: rec.soundName,
+    level: rec.level, volume: rec.volume, call: rec.isCall,
+    device_key: deviceKey,
+  };
+  if (!body.device_key && deviceKey) body.device_key = deviceKey;
+  const push = `curl -sS -X POST ${shellQuote(base + '/push')} \\\n  -H 'Content-Type: application/json' \\\n  -d ${shellQuote(JSON.stringify(body))}`;
+  const title = encodeURIComponent(displayTitle(rec));
+  const q = new URLSearchParams();
+  if (rec.body) q.set('body', rec.body);
+  if (rec.subtitle) q.set('subtitle', rec.subtitle);
+  if (rec.group) q.set('group', rec.group);
+  if (rec.url) q.set('url', rec.url);
+  if (rec.soundName) q.set('sound', rec.soundName.replace(/\.caf$/, ''));
+  if (rec.level && rec.level !== 'active') q.set('level', rec.level);
+  if (rec.volume != null) q.set('volume', String(rec.volume));
+  if (rec.isCall) q.set('call', '1');
+  const path = `curl -sS -X POST ${shellQuote(base + '/' + encodeURIComponent(deviceKey) + '/' + title + (q.toString() ? '?' + q.toString() : ''))}`;
+  return { push, path };
+}
+function showCurl(rec) {
+  const c = buildCurl(rec);
+  $('#curlPushPre').textContent = c.push;
+  $('#curlPathPre').textContent = c.path;
+  $('#curlDlg').showModal();
 }
 async function deleteRecord(id, title) {
   if (!(await confirmDlg('删除记录', `确定删除「${title}」吗？`))) return;
@@ -332,17 +371,23 @@ async function handleRecordAction(btn) {
   if (!rec) return;
   if (btn.dataset.act === 'copy') await copyVal((rec.copyText || '').trim() || [rec.title, rec.subtitle, rec.body].filter(Boolean).join('\n'));
   else if (btn.dataset.act === 'open' && rec.url) { try { await api('/app-api/open-url', { method: 'POST', body: JSON.stringify({ url: rec.url }) }); } catch (err) { toast(err.message, 'err'); } }
-  else if (btn.dataset.act === 'payload') showPayload(rec);
+  else if (btn.dataset.act === 'curl') showCurl(rec);
   else if (btn.dataset.act === 'del') await deleteRecord(id, displayTitle(rec));
 }
 $('#recList').addEventListener('click', async e => {
+  const head = e.target.closest('.rec-group-head');
+  if (head) {
+    const group = head.closest('.rec-group').dataset.group;
+    if (state.collapsedGroups.has(group)) state.collapsedGroups.delete(group); else state.collapsedGroups.add(group);
+    renderRecords();
+    return;
+  }
   const btn = e.target.closest('button[data-act]'); if (!btn) return;
   await handleRecordAction(btn);
 });
-$('#ovRecent').addEventListener('click', async e => {
-  const btn = e.target.closest('button[data-act]'); if (!btn) return;
-  await handleRecordAction(btn);
-});
+$('#curlCloseBtn').addEventListener('click', () => $('#curlDlg').close());
+$('#curlCopyPushBtn').addEventListener('click', () => copyVal($('#curlPushPre').textContent, 'curl /push 已复制'));
+$('#curlCopyPathBtn').addEventListener('click', () => copyVal($('#curlPathPre').textContent, 'curl 路径版已复制'));
 function connectEvents() {
   const es = new EventSource('/app-api/events');
   es.addEventListener('record', ev => {

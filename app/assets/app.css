@@ -769,5 +769,7 @@ pre.raw { max-height:280px; overflow:auto; background:var(--card-2); border:1px 
 .rec { display:flex; gap:10px; padding:8px 10px; border-bottom:1px solid var(--line-2); }
 .rec:last-child { border-bottom:0; }
 .rec:hover { background:var(--card-2); }
-.rec-group h4 { padding:8px 10px 3px; font-size:12px; font-weight:650; color:var(--fg-2); }
+.rec-group-head { display:flex; align-items:center; gap:6px; width:100%; padding:8px 10px 3px; font-size:12px; font-weight:650; color:var(--fg-2); text-align:left; }
+.rec-group-head:hover { color:var(--fg); }
+.rec-group-caret { display:inline-flex; width:14px; text-align:center; color:var(--muted); font-weight:400; }
 .card.list { overflow:hidden; }
