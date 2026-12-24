@@ -280,6 +280,21 @@ static void barkEnableClickThrough(void) {
   if (!m) return;
   method_setImplementation(m, (IMP)barkAcceptsFirstMouse);
 }
+static BOOL barkSetClipboard(const char *text) {
+  __block BOOL ok = NO;
+  barkOnMain(^{
+    NSPasteboard *pb = [NSPasteboard generalPasteboard];
+    [pb clearContents];
+    ok = [pb setString:[NSString stringWithUTF8String:text] forType:NSPasteboardTypeString];
+  });
+  if (ok) return YES;
+  // Fallback for environments without a pumping main run loop (headless):
+  // NSPasteboard general access is safe enough for a single string write.
+  NSPasteboard *pb = [NSPasteboard generalPasteboard];
+  [pb clearContents];
+  return [pb setString:[NSString stringWithUTF8String:text] forType:NSPasteboardTypeString];
+}
+
 */
 import "C"
 
@@ -372,11 +387,14 @@ func nativeOpenURL(u string)          { C.barkOpenURL(C.CString(u)) }
 func nativeActivate()                 { C.barkActivate() }
 func nativeEnableClickThrough()       { C.barkEnableClickThrough() }
 
+// copyToClipboard writes via NSPasteboard on the main thread. A pbcopy
+// child process does not reliably update the user's pasteboard in this
+// app's session, so do not shell out.
 func copyToClipboard(text string) error {
-	cmd := exec.Command("pbcopy")
-	cmd.Stdin = strings.NewReader(text)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("pbcopy: %v (%s)", err, strings.TrimSpace(string(out)))
+	cs := C.CString(text)
+	defer C.free(unsafe.Pointer(cs))
+	if !C.barkSetClipboard(cs) {
+		return fmt.Errorf("NSPasteboard 写入失败")
 	}
 	return nil
 }

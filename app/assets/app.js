@@ -303,7 +303,14 @@ $('#devRegisterBtn').addEventListener('click', async () => {
 });
 function bindEye(btnId, inputId) { $(btnId).addEventListener('click', () => { const i = $(inputId); i.type = i.type === 'password' ? 'text' : 'password'; }); }
 bindEye('#devKeyEye', '#devKeyView'); bindEye('#devTokenEye', '#devTokenView');
-async function copyVal(text, msg) { try { await api('/app-api/clipboard', { method: 'POST', body: JSON.stringify({ text }) }); toast(msg || '已复制'); } catch (e) { toast(e.message, 'err'); } }
+async function copyVal(text, msg) {
+  // Prefer the WebView clipboard (reliable in WKWebView); fall back to the
+  // native NSPasteboard endpoint.
+  try { await navigator.clipboard.writeText(text); toast(msg || '已复制'); return; }
+  catch (_) {}
+  try { await api('/app-api/clipboard', { method: 'POST', body: JSON.stringify({ text }) }); toast(msg || '已复制'); }
+  catch (e) { toast(e.message, 'err'); }
+}
 $('#devKeyCopy').addEventListener('click', () => copyVal($('#devKeyView').value, 'Device Key 已复制'));
 $('#devTokenCopy').addEventListener('click', () => copyVal($('#devTokenView').value, 'Stream Token 已复制'));
 $('#recSearch').addEventListener('input', e => { state.search = e.target.value; $('#recSearchClear').hidden = !state.search; renderRecords(); });
@@ -391,7 +398,8 @@ $('#recList').addEventListener('click', async e => {
 let curlFeedbackTimer = null;
 async function copyCurl(id, label) {
   try {
-    await api('/app-api/clipboard', { method: 'POST', body: JSON.stringify({ text: $(id).textContent }) });
+    try { await navigator.clipboard.writeText($(id).textContent); }
+    catch (_) { await api('/app-api/clipboard', { method: 'POST', body: JSON.stringify({ text: $(id).textContent }) }); }
     const el = $('#curlFeedback'); el.textContent = `${label}已复制`; el.hidden = false;
     clearTimeout(curlFeedbackTimer);
     curlFeedbackTimer = setTimeout(() => { el.hidden = true; }, 1600);
