@@ -198,9 +198,23 @@ async function pingServer() {
     const r = await api('/app-api/ping', { method: 'POST' });
     state.pingMessage = r.message || 'ok';
     state.serverSummary = r.info ? `version: ${r.info.version || 'unknown'} · devices: ${r.info.devices ?? 0}` : '';
+    renderOverview();
     return true;
-  } catch (e) { state.pingMessage = '连接失败'; state.serverSummary = e.message; return false; }
+  } catch (e) { state.pingMessage = '连接失败'; state.serverSummary = e.message; renderOverview(); return false; }
 }
+// Manual probe only: the first launch pings once automatically, then the
+// card keeps the last result until the user presses 测试 again.
+async function refreshServer() {
+  if (state.config?.serverPingChecked) { renderOverview(); return; }
+  if (await pingServer()) {
+    try { state.config = await api('/app-api/config', { method: 'PUT', body: JSON.stringify({ ...state.config, serverPingChecked: true }) }); } catch (_) {}
+  }
+  renderOverview();
+}
+$('#ovTestServerBtn').addEventListener('click', async () => {
+  await pingServer();
+  try { state.config = await api('/app-api/config', { method: 'PUT', body: JSON.stringify({ ...state.config, serverPingChecked: true }) }); } catch (_) {}
+});
 function switchView(name) {
   state.view = name;
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.view === name));
@@ -217,7 +231,7 @@ $$('#nav button').forEach(b => b.addEventListener('click', () => switchView(b.da
 window.addEventListener('resize', moveSegThumb);
 $('#refreshBtn').addEventListener('click', async e => {
   const btn = e.currentTarget; btn.classList.add('spinning');
-  await Promise.all([refreshConfig(), refreshRecords(), refreshStream(), refreshNotif(), refreshLaunch()]);
+  await Promise.all([refreshConfig(), refreshRecords(), refreshStream(), refreshNotif(), refreshLaunch(), refreshServer()]);
   btn.classList.remove('spinning');
 });
 async function toggleStream() {
@@ -322,7 +336,7 @@ function connectEvents() {
   es.onerror = () => { /* auto-reconnect by EventSource */ };
 }
 (async () => {
-  await Promise.all([refreshConfig(), refreshRecords(), refreshStream(), refreshNotif(), refreshLaunch()]);
+  await Promise.all([refreshConfig(), refreshRecords(), refreshStream(), refreshNotif(), refreshLaunch(), refreshServer()]);
   const tab = (state.config?.selectedTab || 'overview');
   if (['overview','server','device','records'].includes(tab)) switchView(tab); else switchView('overview');
   moveSegThumb();

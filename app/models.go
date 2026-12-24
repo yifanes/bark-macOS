@@ -63,6 +63,9 @@ type Config struct {
 	// NotificationPermissionChecked records that the one-time first-launch
 	// permission probe has run; afterwards only manual tests refresh it.
 	NotificationPermissionChecked bool `json:"notificationPermissionChecked,omitempty"`
+	// ServerPingChecked records the one-time first-launch ping; afterwards
+	// only manual tests refresh Ping / server info.
+	ServerPingChecked bool `json:"serverPingChecked,omitempty"`
 }
 
 func defaultConfig() Config {
