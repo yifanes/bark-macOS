@@ -151,10 +151,30 @@ async function refreshStream() {
   } catch (e) { setConn('err', '状态读取失败'); }
   renderOverview();
 }
+// Manual probe only: the first launch runs it once automatically, then the
+// panel keeps the last result until the user presses 测试权限 again.
+async function testPermission() {
+  try {
+    state.notif = await api('/app-api/notifications/settings');
+    renderOverview();
+    const auth = state.notif.auth;
+    toast(auth === 2 ? '通知已授权' : auth === 1 ? '通知已拒绝' : '未检测到通知授权状态');
+    return true;
+  } catch (e) { toast(e.message, 'err'); return false; }
+}
 async function refreshNotif() {
-  try { state.notif = await api('/app-api/notifications/settings'); } catch (_) { state.notif = {}; }
+  if (state.config?.notificationPermissionChecked) { renderOverview(); return; }
+  if (await testPermission()) {
+    try {
+      state.config = await api('/app-api/config', { method: 'PUT', body: JSON.stringify({ ...state.config, notificationPermissionChecked: true }) });
+    } catch (_) {}
+  }
   renderOverview();
 }
+$('#ovTestPermBtn').addEventListener('click', async () => {
+  await testPermission();
+  try { state.config = await api('/app-api/config', { method: 'PUT', body: JSON.stringify({ ...state.config, notificationPermissionChecked: true }) }); } catch (_) {}
+});
 async function refreshLaunch() {
   try {
     const l = await api('/app-api/launch-at-login');
@@ -206,7 +226,7 @@ async function toggleStream() {
 $('#ovConnectBtn').addEventListener('click', toggleStream);
 $('#recEmptyConnect').addEventListener('click', toggleStream);
 $('#ovTestBtn').addEventListener('click', async () => { try { await api('/app-api/notifications/test', { method: 'POST', body: JSON.stringify({ sound: 'chime' }) }); toast('已触发本地通知测试'); } catch (e) { toast(e.message, 'err'); } });
-$('#ovAuthBtn').addEventListener('click', async () => { try { const r = await api('/app-api/notifications/request-auth', { method: 'POST' }); toast(r.granted ? '已授权' : '未授权'); await refreshNotif(); } catch (e) { toast(e.message, 'err'); } });
+$('#ovAuthBtn').addEventListener('click', async () => { try { const r = await api('/app-api/notifications/request-auth', { method: 'POST' }); toast(r.granted ? '已授权' : '未授权'); await testPermission(); } catch (e) { toast(e.message, 'err'); } });
 $('#ovOpenNotifBtn').addEventListener('click', () => api('/app-api/notifications/open-settings', { method: 'POST' }).catch(e => toast(e.message, 'err')));
 $('#srvSaveBtn').addEventListener('click', async () => {
   try {

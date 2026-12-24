@@ -60,6 +60,9 @@ type Config struct {
 	Encryption           EncryptionConfig `json:"encryption"`
 	NotificationSound    *string          `json:"notificationSound,omitempty"`
 	NotificationPriority string           `json:"notificationPriority,omitempty"`
+	// NotificationPermissionChecked records that the one-time first-launch
+	// permission probe has run; afterwards only manual tests refresh it.
+	NotificationPermissionChecked bool `json:"notificationPermissionChecked,omitempty"`
 }
 
 func defaultConfig() Config {
