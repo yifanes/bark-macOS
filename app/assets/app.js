@@ -90,12 +90,16 @@ function renderOverview() {
     kv('Ping', state.pingMessage || '未测试') +
     kv('服务端信息', state.serverSummary || '未获取');
   const n = state.notif;
+  // UNAuthorizationStatus: 0 notDetermined, 1 denied, 2 granted,
+  // 3 provisional, 4 ephemeral. UNNotificationSetting: 0 notSupported,
+  // 1 disabled, 2 enabled.
+  const setting = v => v === 2 ? '已开启' : v === 1 ? '已关闭' : v === 0 ? '不支持' : '未读取';
   $('#ovNotif').innerHTML =
-    kv('授权', n.auth != null ? ['未知','已授权','已拒绝','未请求','临时授权','短期授权'][n.auth] || '未知' : '未读取') +
-    kv('横幅', n.alert === 0 ? '已开启' : n.alert === 1 ? '已关闭' : '不支持') +
-    kv('声音', n.sound === 0 ? '已开启' : n.sound === 1 ? '已关闭' : '不支持') +
-    kv('通知中心', n.center === 0 ? '已开启' : n.center === 1 ? '已关闭' : '不支持') +
-    kv('锁屏', n.lock === 0 ? '已开启' : n.lock === 1 ? '已关闭' : '不支持');
+    kv('授权', n.auth != null ? ['未请求','已拒绝','已授权','临时授权','短期授权'][n.auth] || '未知' : '未读取') +
+    kv('横幅', setting(n.alert)) +
+    kv('声音', setting(n.sound)) +
+    kv('通知中心', setting(n.center)) +
+    kv('锁屏', setting(n.lock));
   $('#ovRecent').innerHTML = state.records.slice(0, 5).map(r => recordRow(r)).join('') || '<p style="color:var(--muted)">暂无记录</p>';
 }
 function renderRecords() {
